@@ -1,4 +1,4 @@
-# <TICKET>: <title> — plan
+# <TICKET>: <title> plan
 
 ## Summary
 
@@ -10,7 +10,7 @@ Run the tasks in order. Review and commit each one before starting the next.
 
 | # | Task | Owner | Depends on | Commit message |
 | --- | --- | --- | --- | --- |
-| 0 | <Human pre-step, if any> | Human | — | — |
+| 0 | <Human pre-step, if any> | Human | N/A | N/A |
 | 1 | [<Task title>](<TICKET>-01-<slug>.md) | Sonnet | 0 | `<type>(<scope>): <summary>` |
 | 2 | [<Task title>](<TICKET>-02-<slug>.md) | Haiku | 1 | `<type>(<scope>): <summary>` |
 

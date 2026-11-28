@@ -56,7 +56,7 @@ Never work around a failure by:
 
 Run each check and paste its summary line in your report.
 
-1. `<command>` — expect `<exact output or condition>`.
+1. `<command>` must produce `<exact output or condition>`.
 2. `<file>` must exist and contain `<string>`.
 3. `<grep for a forbidden literal>` must print nothing.
 
