@@ -4,13 +4,15 @@ Opinionated agent skills for building Angular and NestJS apps, plus the task-ref
 that turns requirements into commit-sized tickets for coding agents.
 
 The framework skills are overlays. Each one holds only the deltas on top of an upstream baseline
-skill, so upstream updates stay easy to pull in.
+skill and the shared [`coding-standards`](skills/coding-standards) skill, so upstream updates stay
+easy to pull in.
 
-| Skill | Purpose | Baseline it overlays |
+| Skill | Purpose | Builds on |
 | --- | --- | --- |
-| `skills/angular-dev` | Frontend opinions | [`angular-developer`](https://angular.dev/ai/agent-skills) |
-| `skills/nestjs-dev` | Server opinions | [`nestjs-best-practices`](https://github.com/Kadajett/agent-nestjs-skills) |
-| `skills/task-refinement` | Refine requirements into Jira subtasks for coding agents | N/A |
+| [`coding-standards`](skills/coding-standards) | Cross-stack rules for code, tests, text, commands, and commits | N/A |
+| [`angular-dev`](skills/angular-dev) | Frontend opinions | [`angular-developer`](https://github.com/angular/skills/tree/main/angular-developer), `coding-standards` |
+| [`nestjs-dev`](skills/nestjs-dev) | Server opinions | [`nestjs-best-practices`](https://github.com/Kadajett/agent-nestjs-skills/tree/main/skills/nestjs-best-practices), `coding-standards` |
+| [`task-refinement`](skills/task-refinement) | Refine requirements into Jira subtasks for coding agents | N/A |
 
 ## Layout
 
@@ -24,10 +26,18 @@ skills/
 
 ## Install
 
-Install the baseline skill first, then the overlay. To use a skill in Claude Code, OpenCode, or
-another harness that reads skill directories, copy or symlink its folder into that harness's
-skills directory, for example:
+An overlay needs its baseline skills installed too. To install with the
+[`skills` CLI](https://github.com/vercel-labs/skills), run:
 
 ```sh
-ln -s "$PWD/skills/angular-dev" ~/.claude/skills/angular-dev
+npx skills add https://github.com/angular/skills
+npx skills add Kadajett/agent-nestjs-skills
+npx skills add markizano/angular-nest-skills
+```
+
+To install by hand, copy or symlink a skill folder into your harness's skills directory, for
+example:
+
+```sh
+ln -s "$PWD/skills/coding-standards" ~/.claude/skills/coding-standards
 ```
