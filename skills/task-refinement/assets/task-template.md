@@ -1,6 +1,5 @@
 # <TICKET>-<NN>: <task title>
 
-- **Model:** <Haiku | Sonnet | Opus>
 - **Depends on:** <task IDs or human steps that must be committed first>
 - **Commit message:** `<type>(<scope>): <summary>`
 
@@ -63,4 +62,4 @@ Run each check and paste its summary line in your report.
 ## Report
 
 List the files you changed, paste the verification output, and state any deviation from the steps
-with the reason. Don't commit; the owner reviews and commits.
+with the reason.

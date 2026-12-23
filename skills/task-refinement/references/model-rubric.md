@@ -4,6 +4,10 @@ Assign each task to the cheapest owner that can finish it reliably. When a task 
 tiers, pick the higher one if failure would be silent or expensive to unwind, and the lower one if
 failure would be loud and cheap.
 
+In an agent run, each subtask's `Agent Model` and `Agent Effort` fields pick its model and
+variant, so mix tiers freely within one ticket. Leave `Agent Effort` empty for the model's own
+default, and set it only when the task gives you a reason to.
+
 ## Haiku: closed-garden execution
 
 Assign to Haiku when all of these hold:
@@ -37,6 +41,9 @@ reference code for every API surface.
 
 ## Opus: architecture and unfamiliar ground
 
+Agent runs don't accept Opus. First try to do the design work during refinement, so that Sonnet
+can implement it. If the task still needs Opus, put it in its own interactive ticket.
+
 Assign to Opus when the task requires designing, not just implementing:
 
 - Architecture or execution-model changes where the approach isn't fully specified.
@@ -54,7 +61,7 @@ Assign to the human:
 - Production and server configuration outside the repo.
 - Secrets, credentials, and account access.
 - Irreversible actions or actions with real-world side effects.
-- Final review of each commit before the next task starts.
+- Review of the pull request an agent run opens, or of the commits from an interactive session.
 
 ## Escalation
 

@@ -42,7 +42,8 @@ or to a strong model with approval required.
 ## 6. Order for a green base
 
 Sequence tasks so each one starts from a committed state where the build and tests pass, and
-leaves one behind. Put human steps exactly where they must happen in the sequence. A task that
+leaves one behind. A human step can't sit between two subtasks of an agent run, because the run
+doesn't pause: split the parent there (see phase 3 in `SKILL.md`). A task that
 can't leave the repo green on its own is either too small (merge it with its dependent) or
 depends on something missing (add the missing task before it).
 
