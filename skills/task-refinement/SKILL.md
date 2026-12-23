@@ -7,8 +7,9 @@ description: "Evaluate requirements, a ticket, or a draft prompt headed for a co
 
 Turn raw requirements into a sequenced plan of small, closed tasks that an executor model can
 finish without making decisions it isn't equipped to make. The output is a refined parent ticket
-plus one Jira subtask per commit. An executor session works the parent and descends into its
-subtasks in key order while the user reviews the final result, not each change.
+plus one Jira subtask per commit. An unattended agent run works the subtasks in key order, each in
+its own session with its own model, and opens a pull request. The user reviews that pull request,
+not each change.
 
 The skill exists because handing a broad prompt to a harness produces unexpected results:
 executor models, especially small ones, fill every gap with a guess, silently downgrade the goal
@@ -31,9 +32,12 @@ Collect what you need before judging anything:
 - The target harness, its current version, and the models available to it. Look the version up
   now (see "Harness version" under phase 4); don't take it from a handoff file, an earlier
   ticket, or memory.
-- The agent context files the executor loads: the user's global `~/.opencode/AGENTS.md` and the
-  repo's `AGENTS.md` (or `CLAUDE.md`, `CONTRIBUTING.md`). Know what they already say, because
-  tickets never repeat it (see "What a subtask leaves out").
+- Where the ticket will run: unattended, or interactively with the user (see "Agent runs and
+  interactive sessions"). It decides which models, checks, and files the subtasks can use.
+- The agent context files the executor loads: the user's global `~/.opencode/AGENTS.md`, the
+  repo's `AGENTS.md` (or `CLAUDE.md`, `CONTRIBUTING.md`), and, for agent runs, the runner's
+  `ci-mode.md`. Know what they already say, because tickets never repeat it (see "What a subtask
+  leaves out").
 - How the code is deployed. Production topology (reverse proxies, static hosting, containers) is
   where requirements most often collide with reality, and it's rarely in the repo.
 - Other open tickets that touch the same files. Search the project for unfinished tickets and
@@ -43,6 +47,26 @@ Collect what you need before judging anything:
 
 If the codebase isn't available, say which conclusions depend on it and ask for it or for the
 specific files.
+
+#### Agent runs and interactive sessions
+
+By default, write tickets for an agent run: moving the parent to **Agent Ready** dispatches the
+repo's `agent-run.yml`, and nobody is there to answer a question. A ticket stays interactive, in a
+session the user starts and watches, when any of these is true:
+
+- The repo has no `agent-run.yml` on its default branch.
+- A step or a verification command needs MongoDB, mail, or Cal.diy. The runner reaches only the
+  internet and the AI gateway, so that rules out the e2e suite.
+- A verification command needs an untracked file, such as `.env`, or a credential. The run starts
+  from a fresh clone.
+- A step edits `.github/workflows/`. GitHub rejects the agent's push.
+- A step needs `git push`, `gh`, `docker`, `ssh`, `curl`, or `wget`. The runner denies them.
+- A subtask needs Opus. The workflow accepts only Haiku and Sonnet.
+
+When only some subtasks meet one of these, move them to their own parent ticket instead of making
+the whole ticket interactive. The runner's limits change, so read the current `ci-mode.md` and
+`agent-run.yml` when you can, and follow them where they differ from this list. Tell the user
+which way each ticket runs, and why when it's interactive.
 
 ### Phase 2: Evaluate
 
@@ -91,12 +115,21 @@ Apply the operators in `references/decomposition-operators.md` to split the work
 
 Then order the tasks so each one starts from a committed, green base, and assign a model to each
 using `references/model-rubric.md`. Pull out anything that belongs to the human (dependency
-resolution, production config, secrets, anything irreversible) as explicit human steps, placed in
-the sequence where they must happen.
+resolution, production config, secrets, anything irreversible) as explicit human steps.
 
-Present the proposed breakdown as a short table (task, model, depends on, commit message) and get
-the user's approval before creating subtasks. When the user's answers to the open questions only
-reshape a breakdown they've already seen, proceed without asking again.
+An agent run works every subtask that isn't Done, whoever it's assigned to, and treats an empty
+`Agent Model` as Haiku. A human step left open under the parent gets handed to the agent. Place
+each one by when it happens:
+
+- **Before the agent's work:** a subtask of the parent is fine. The user moves it to Done before
+  the parent goes to Agent Ready.
+- **Between agent tasks:** split the work into two parents, and put the human step in its own
+  ticket that blocks the second one.
+- **After the agent's work:** a separate ticket, blocked by the parent.
+
+Present the proposed breakdown as a short table (task, model, effort, depends on, commit message)
+and get the user's approval before creating subtasks. When the user's answers to the open
+questions only reshape a breakdown they've already seen, proceed without asking again.
 
 ### Phase 4: Create the subtasks
 
@@ -104,12 +137,13 @@ Deliver the work in Jira through the Atlassian connector. Never deliver task fil
 markdown files in the repo's `prompts/` folder, and don't ask the user how to deliver. If the
 connector isn't available, say so and suggest connecting it.
 
-1. Rewrite the parent ticket's description: one model and harness line, background (keep the
-   user's own context), goal, decisions, out of scope, and acceptance criteria. Don't add a
+1. Rewrite the parent ticket's description: one harness line, background (keep the user's own
+   context), goal, decisions, out of scope, and acceptance criteria. Don't add a
    subtask table, a sequence list, or instructions for working the subtasks: the Jira API gives
    the executor the subtasks, and the global AGENTS.md says how to work them.
 2. Create one subtask per task with the project's subtask issue type, the parent set, and the
-   parent's labels and assignee. Its description holds only the sections the task needs, in
+   parent's labels and assignee. Set its `Agent Model` and `Agent Effort` fields; never write
+   either one in the description. Its description holds only the sections the task needs, in
    this order: Goal, Scope, Decisions, Steps, Stop conditions, Verification, the commit subject
    line, and Report.
 3. Create the subtasks one at a time in execution order, so their keys ascend. Each commit
@@ -117,10 +151,17 @@ connector isn't available, say so and suggest connecting it.
    issue, check it against each create response, and edit the description if it differs.
 4. Link any blocking ticket found during intake with a "Blocks" link.
 5. If there's no ticket yet, create the parent first, in the project the work belongs to.
+6. Check that the parent is in a sprint and that a branch with the sprint's name exists in the
+   GitHub repo. The run branches from it and targets it with the pull request, and fails without
+   it.
+7. Leave the parent in **To Do** and tell the user it's ready. Moving it to Agent Ready starts the
+   run, so the user does that, or asks you to.
 
-The harness can't yet give a subtask its own model: one session, usually Haiku, runs the parent
-and all its subtasks. Size every subtask for that model. If a piece needs a stronger tier, put
-it in a separate parent ticket assigned to that model, or give it to the human.
+Each subtask runs in a fresh container, in its own session, with its own model and effort. The
+next one gets only what this one committed, so nothing carries over in the conversation or in
+untracked files. A session has 60 minutes, installs and tests included; split a subtask that
+could need more. An interactive ticket still runs as one session with one model: size every
+subtask for that model, and set the same `Agent Model` on all of them.
 
 Size each subtask to its model. Haiku tasks are closed gardens: an explicit file allowlist,
 every decision pre-made, exact code for any API surface Haiku can't verify, and deterministic
@@ -143,7 +184,11 @@ them buries the task in clutter. Keep each subtask as close to just the task as 
 - No "Rules for this session", "Forbidden workarounds", or preamble about how to work a ticket.
 - No generic stop conditions (baseline failures, a test that fails against app code, the same
   error twice, a file outside Scope). Only the risks specific to this task go under "Stop
-  conditions", at the step where the executor is likely to hit them.
+  conditions", at the step where the executor is likely to hit them. For each one, name the
+  evidence to report and the decision the user has to make, because the agent ends the run there
+  and that report is all the user gets.
+- Nothing about how an agent run reports, pushes, or opens the pull request. `ci-mode.md` defines
+  the result file, and the workflow's prompt names the Jira transitions and comments.
 - No baseline steps, staging commands, `git status` checks, or the repo's standard verification
   targets. "Verification" holds only the task-specific commands and their expected output.
 - No commit body or staging list: give the subject line, and the AGENTS.md commit rules cover
@@ -177,6 +222,12 @@ denials, verification scripts), because instructions alone don't stop a model th
 to route around them.
 
 ## After execution
+
+When a run ends in **Needs Human**, the agent's question is a comment on the subtask and on the
+parent. Settle the answer with the user, then post it as a comment on the subtask from the account
+that reported the ticket, because the agent ignores comments from anyone else. If the answer
+changes the task, edit the description too. Moving the parent back to Agent Ready resumes the run
+at the first subtask that isn't Done.
 
 If the user brings back a session log or diff from a task run, evaluate it against the subtask:
 which instructions were followed, which were violated, and whether the violation came from the
