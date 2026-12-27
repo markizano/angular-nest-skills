@@ -115,13 +115,13 @@ Once the decisions are settled, decide who writes the code. The test: **does the
 work left to do?** If a ticket needs the finished code in it to be reliable, the work is already
 done, and handing it off pays a second model to copy and paste.
 
-- **Build it here** when you can write the change and run its checks in this session. This is the
-  usual result when refinement has already settled the design and read the code.
-- **Hand it off** when either of these is true:
+- **Hand it off** when either of these is true, even if you could build it here:
   - An executor can write the code itself from the goal, the decisions, and patterns already in the
     repo.
   - The work needs something this session can't reach, such as a database, a mail server, a
     device, or an internal service.
+- **Build it here** when the ticket would have to spell out the code, and you can run the change's
+  checks in this session.
 
 Choose before you write any code. Don't build the whole change to check a ticket: if you find
 yourself doing that, switch to building it here. When only part of the work needs something this
