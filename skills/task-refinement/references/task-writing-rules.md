@@ -24,10 +24,12 @@ met, not just that the command exited zero. For example: "the build output repor
 `Prerendered 4 static routes`", not "the build succeeds". An executor will make a command succeed
 by removing what makes it fail.
 
-## Supply exact code for surfaces the executor can't verify
+## Supply a snippet only for surfaces the executor can't verify
 
 For version-specific framework APIs, bootstrap files, and config keys, verify the correct form
-against current documentation during refinement and put the exact code in the task. Branch on
+against current documentation during refinement and put that snippet in the task. Leave the rest of
+the code to the executor: a task that carries the finished change should be built in the refinement
+session instead (see "Choose the route" in `SKILL.md`). Branch on
 version when the installed version is uncertain: "If `@angular/core` is 20.3.0 or later, use
 this form; otherwise, use this one."
 

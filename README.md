@@ -1,7 +1,7 @@
 # angular-nest-skills
 
 Opinionated agent skills for building Angular and NestJS apps, plus the task-refinement workflow
-that turns requirements into commit-sized tickets for coding agents.
+that settles requirements, then builds the change or hands it off as commit-sized tickets.
 
 The framework skills are overlays. Each one holds only the deltas on top of an upstream baseline
 skill and the shared [`coding-standards`](skills/coding-standards) skill, so upstream updates stay
@@ -12,7 +12,7 @@ easy to pull in.
 | [`coding-standards`](skills/coding-standards) | Cross-stack rules for code, tests, text, commands, and commits | N/A |
 | [`angular-dev`](skills/angular-dev) | Frontend opinions | [`angular-developer`](https://github.com/angular/skills/tree/main/angular-developer), `coding-standards` |
 | [`nestjs-dev`](skills/nestjs-dev) | Server opinions | [`nestjs-best-practices`](https://github.com/Kadajett/agent-nestjs-skills/tree/main/skills/nestjs-best-practices), `coding-standards` |
-| [`task-refinement`](skills/task-refinement) | Refine requirements into Jira subtasks for coding agents | N/A |
+| [`task-refinement`](skills/task-refinement) | Refine requirements, then build them in the session or hand them off as Jira subtasks | N/A |
 
 ## Layout
 

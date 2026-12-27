@@ -13,7 +13,8 @@ default, and set it only when the task gives you a reason to.
 Assign to Haiku when all of these hold:
 
 - The file allowlist is explicit and short.
-- A pattern to copy already exists in the repo, or the task file supplies the exact code.
+- A pattern to copy already exists in the repo. If the task would have to supply the code instead,
+  build it in the refinement session (see "Choose the route" in `SKILL.md`).
 - Every decision is already made.
 - No dependency, toolchain, build-config, or infrastructure changes.
 - Verification is deterministic, and a failure is obvious.
@@ -31,13 +32,13 @@ Every Haiku task file must guard against these (see `task-writing-rules.md`).
 Assign to Sonnet when the task needs reasoning across several files or reading error output, but
 the architecture and approach are decided:
 
-- Framework configuration changes with verified reference code in the task file.
+- Framework configuration changes with a verified snippet for the version-specific part.
 - Debugging build or test failures within a known setup.
 - Multi-file refactors that follow a stated pattern.
 - Introducing a new abstraction that the task file specifies.
 
-Default toolchain and build tasks to Sonnet when the task file includes verified, version-correct
-reference code for every API surface.
+Default toolchain and build tasks to Sonnet when the task file includes a verified,
+version-correct snippet for every API surface the executor can't check.
 
 ## Opus: architecture and unfamiliar ground
 
