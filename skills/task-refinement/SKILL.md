@@ -1,15 +1,17 @@
 ---
 name: "task-refinement"
-description: "Evaluate requirements, a ticket, or a draft prompt headed for a coding agent or harness (OpenCode, Claude Code, Codex, Cursor, Aider), find the assumptions an executor model would make, and break the work into commit-sized Jira subtasks under the parent ticket, each sized for the cheapest model that can do it reliably (Haiku, Sonnet, Opus, or the human). Use this skill whenever the user invokes /task-refinement, hands over a prompt or requirements \"to give to Haiku/Sonnet/an agent\", asks what a model will assume before running a task, asks which model should handle some work, or wants a large change split into smaller commits or subtasks, even if they don't say \"refine\"."
+description: "Evaluate requirements, a ticket, or a draft prompt headed for a coding agent or harness (OpenCode, Claude Code, Codex, Cursor, Aider), find the assumptions an executor model would make, and route the work: build it in this session and open a pull request, or break it into commit-sized Jira subtasks under the parent ticket, each sized for the cheapest model that can do it reliably (Haiku, Sonnet, Opus, or the human). Use this skill whenever the user invokes /task-refinement, hands over a prompt or requirements \"to give to Haiku/Sonnet/an agent\", asks what a model will assume before running a task, asks which model should handle some work, or wants a large change split into smaller commits or subtasks, even if they don't say \"refine\"."
 ---
 
 # Task refinement
 
-Turn raw requirements into a sequenced plan of small, closed tasks that an executor model can
-finish without making decisions it isn't equipped to make. The output is a refined parent ticket
-plus one Jira subtask per commit. An unattended agent run works the subtasks in key order, each in
-its own session with its own model, and opens a pull request. The user reviews that pull request,
-not each change.
+Turn raw requirements into settled decisions, then route the work to whoever should write the code.
+Either you build it in this session and open a pull request, or you hand it off as small, closed
+tasks that an executor model can finish without making decisions it isn't equipped to make.
+
+For a handoff, the output is a refined parent ticket plus one Jira subtask per commit. An unattended
+agent run works the subtasks in key order, each in its own session with its own model, and opens a
+pull request. Either way, the user reviews a pull request, not each change.
 
 The skill exists because handing a broad prompt to a harness produces unexpected results:
 executor models, especially small ones, fill every gap with a guess, silently downgrade the goal
@@ -18,8 +20,8 @@ executor and into this review, where the user can see and approve it.
 
 ## Workflow
 
-Run these phases in order. Don't create subtasks until phase 3 is done and the user has answered
-the open questions.
+Run these phases in order. Don't write code or create subtasks until the user has answered the open
+questions and you have chosen a route (see "Choose the route").
 
 ### Phase 1: Intake
 
@@ -50,9 +52,9 @@ specific files.
 
 #### Agent runs and interactive sessions
 
-By default, write tickets for an agent run: moving the parent to **Agent Ready** dispatches the
-repo's `agent-run.yml`, and nobody is there to answer a question. A ticket stays interactive, in a
-session the user starts and watches, when any of these is true:
+By default, write handoff tickets for an agent run: moving the parent to **Agent Ready** dispatches
+the repo's `agent-run.yml`, and nobody is there to answer a question. A ticket stays interactive, in
+a session the user starts and watches, when any of these is true:
 
 - The repo has no `agent-run.yml` on its default branch.
 - A step or a verification command needs MongoDB, mail, or Cal.diy. The runner reaches only the
@@ -107,6 +109,49 @@ with its type, value lists, and doc comments), the file it goes in, when each nu
 null, and why no existing type fits. The user can't approve a type from its name, so a question
 that only names the types gets denied and costs a round trip.
 
+### Choose the route
+
+Once the decisions are settled, decide who writes the code. The test: **does the executor have real
+work left to do?** If a ticket needs the finished code in it to be reliable, the work is already
+done, and handing it off pays a second model to copy and paste.
+
+- **Hand it off** when either of these is true, even if you could build it here:
+  - An executor can write the code itself from the goal, the decisions, and patterns already in the
+    repo.
+  - The work needs something this session can't reach, such as a database, a mail server, a
+    device, or an internal service.
+- **Build it here** when the ticket would have to spell out the code, and you can run the change's
+  checks in this session.
+
+Choose before you write any code. Don't build the whole change to check a ticket: if you find
+yourself doing that, switch to building it here. When only part of the work needs something this
+session can't reach, split it: build the rest here, and hand off that part as its own ticket.
+
+A dependency this session can't reach may also be out of the agent runner's reach. Check it against
+"Agent runs and interactive sessions", because the ticket may have to be interactive.
+
+Tell the user which route each part takes, and why, in a line or two. The user can override it.
+
+### Build it here
+
+1. Put the settled decisions, out of scope, and acceptance criteria in the ticket's description.
+   Leave out the harness line, and create no subtasks. If subtasks already exist, use them.
+2. Move the ticket to In Progress when you start.
+3. Branch from the sprint branch. Name the branch `<TICKET>-<slug>`. A branch named exactly like
+   the ticket belongs to the agent workflows, which start a session when its pull request merges.
+4. Make one commit per concern (see operator 1 in `references/decomposition-operators.md`), with a
+   subject that leads with the ticket's key, or the subtask's when there is one. Follow the repo's
+   AGENTS.md, and run its checks for each commit, so every commit is green.
+5. Before you push, check that the sprint branch hasn't moved. Then open a pull request into it.
+   Say what you verified and what you couldn't test from here.
+6. Move each subtask to Done when its commit is pushed, and the parent when the pull request
+   merges.
+
+If you can't push to the repo, say so and ask the user how to deliver the work. Don't fall back to
+pasting the code into tickets.
+
+Phases 3 and 4 are for a handoff. Skip them for work you build here.
+
 ### Phase 3: Decompose
 
 Apply the operators in `references/decomposition-operators.md` to split the work. The core rule:
@@ -133,7 +178,7 @@ questions only reshape a breakdown they've already seen, proceed without asking 
 
 ### Phase 4: Create the subtasks
 
-Deliver the work in Jira through the Atlassian connector. Never deliver task files in chat or as
+Deliver a handoff in Jira through the Atlassian connector. Never deliver task files in chat or as
 markdown files in the repo's `prompts/` folder, and don't ask the user how to deliver. If the
 connector isn't available, say so and suggest connecting it.
 
@@ -164,14 +209,15 @@ could need more. An interactive ticket still runs as one session with one model:
 subtask for that model, and set the same `Agent Model` on all of them.
 
 Size each subtask to its model. Haiku tasks are closed gardens: an explicit file allowlist,
-every decision pre-made, exact code for any API surface Haiku can't verify, and deterministic
+every decision pre-made, an existing file to copy the pattern from, and deterministic
 verification. Sonnet and Opus tasks can carry more context and judgment, but still state the
 decisions, the task's stop conditions, and the verification.
 
-When a subtask supplies exact code and the repo is available, apply that code in the workspace
-and run the subtask's tests, plus the existing tests in the files it touches, before you create
-the subtask. Install dependencies if they're missing. If the code can't run there, tell the user
-and name which checks you did by reading instead.
+A subtask never carries its own finished code, as a diff or as whole files. It states the goal and
+the decisions, names the files and the patterns to follow, and leaves the code to the executor. The
+exception is a short snippet for an API surface the executor can't verify, such as a
+version-specific config key. Check each snippet against the installed version before it goes in the
+ticket. If a subtask still needs most of its code spelled out, go back to "Choose the route".
 
 Follow the writing rules in `references/task-writing-rules.md`. They encode the specific ways
 executor models fail, and each rule prevents one.

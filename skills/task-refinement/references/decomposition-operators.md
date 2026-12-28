@@ -28,9 +28,10 @@ models fill it many times.
 
 ## 4. Extract decisions
 
-The executor makes no decisions. Every choice (library, file location, naming, data values,
+The executor makes no design decisions. Every choice (library, file location, naming, data values,
 behavior on edge cases) is made during refinement and written into the task. If a task still
-requires judgment after this pass, it belongs to a stronger model tier.
+requires judgment after this pass, it belongs to a stronger model tier. How to write the code stays
+with the executor.
 
 ## 5. Isolate the irreversible and the external
 
